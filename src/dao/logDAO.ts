@@ -4,8 +4,8 @@ import { Log, TipoAcao } from '../modelo';
 export class LogDAO {
   async registrar(log: Log): Promise<void> {
     const sql = `
-      INSERT INTO logs (id, usuario_id, acao, descricao, entidade, entidade_id, data_criacao)
-      VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      INSERT INTO logs (id, usuario_id, acao, descricao, entidade, entidade_id, data_criacao, id_dono)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
     `;
     
     await query(sql, [
@@ -14,7 +14,8 @@ export class LogDAO {
       log.acao,
       log.descricao,
       log.entidade,
-      log.entidadeId
+      log.entidadeId,
+      log.id_dono
     ]);
   }
 
@@ -36,7 +37,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }
@@ -63,7 +65,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }
@@ -93,7 +96,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }
@@ -119,7 +123,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }
@@ -143,7 +148,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }
@@ -195,7 +201,8 @@ export class LogDAO {
         row.descricao,
         new Date(row.data_criacao),
         row.entidade || undefined,
-        row.entidade_id ? String(row.entidade_id) : undefined
+        row.entidade_id ? String(row.entidade_id) : undefined,
+        Number(row.id_dono)
       )
     );
   }

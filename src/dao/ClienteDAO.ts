@@ -40,7 +40,7 @@ export class ClienteDAO {
     )
   }
 
-  async criar(cliente: Cliente): Promise<void> {
+  async criar(cliente: Cliente, idDono: number): Promise<void> {
     const sql = `
       INSERT INTO clientes (
         id,
@@ -48,9 +48,10 @@ export class ClienteDAO {
         telefone,
         endereco,
         criado_por,
-        data_criacao
+        data_criacao,
+        id_dono
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
     `
 
     await query(sql, [
@@ -59,48 +60,50 @@ export class ClienteDAO {
       cliente.telefone,
       cliente.endereco,
       cliente.criadoPor,
-      cliente.dataCriacao
+      cliente.dataCriacao,
+      idDono
     ])
   }
 
-  async buscarPorId(id: string): Promise<Cliente | null> {
+  async buscarPorId(id: string, idDono: number): Promise<Cliente | null> {
     const sql = `
       SELECT *
       FROM clientes
-      WHERE id = $1
+      WHERE id = $1 AND id_dono = $2
     `
 
-    const rows = await query<ClienteRow[]>(sql, [id])
+    const rows = await query<ClienteRow[]>(sql, [id, idDono])
 
     return rows.length > 0 ? this.toEntity(rows[0]!) : null
   }
 
-  async listarTodos(): Promise<Cliente[]> {
+  async listarTodos(idDono: number): Promise<Cliente[]> {
     const sql = `
       SELECT *
       FROM clientes
+      WHERE id_dono = $1
       ORDER BY nome ASC
     `
 
-    const rows = await query<ClienteRow[]>(sql)
+    const rows = await query<ClienteRow[]>(sql, [idDono])
 
     return rows.map(row => this.toEntity(row))
   }
 
-  async buscarPorNome(nome: string): Promise<Cliente[]> {
+  async buscarPorNome(nome: string, idDono: number): Promise<Cliente[]> {
     const sql = `
       SELECT *
       FROM clientes
-      WHERE nome ILIKE $1
+      WHERE nome ILIKE $1 AND id_dono = $2
       ORDER BY nome ASC
     `
 
-    const rows = await query<ClienteRow[]>(sql, [`%${nome}%`])
+    const rows = await query<ClienteRow[]>(sql, [`%${nome}%`, idDono])
 
     return rows.map(row => this.toEntity(row))
   }
 
-  async listarComTotalFiados(): Promise<ClienteComFiadosDTO[]> {
+  async listarComTotalFiados(idDono: number): Promise<ClienteComFiadosDTO[]> {
     const sql = `
       SELECT 
         c.id,
@@ -121,6 +124,7 @@ export class ClienteDAO {
       FROM clientes c
       LEFT JOIN fiados f 
         ON c.id = f.cliente_id
+      WHERE c.id_dono = $1
       GROUP BY 
         c.id,
         c.nome,
@@ -129,7 +133,7 @@ export class ClienteDAO {
       ORDER BY c.nome ASC
     `
 
-    const rows = await query<ClienteComFiadosRow[]>(sql)
+    const rows = await query<ClienteComFiadosRow[]>(sql, [idDono])
 
     return rows.map(row => ({
       id: row.id,
@@ -141,42 +145,43 @@ export class ClienteDAO {
     }))
   }
 
-  async atualizar(cliente: Cliente): Promise<void> {
+  async atualizar(cliente: Cliente, idDono: number): Promise<void> {
     const sql = `
       UPDATE clientes
       SET
         nome = $1,
         telefone = $2,
         endereco = $3
-      WHERE id = $4
+      WHERE id = $4 AND id_dono = $5
     `
 
     await query(sql, [
       cliente.nome,
       cliente.telefone,
       cliente.endereco,
-      cliente.id
+      cliente.id,
+      idDono
     ])
   }
 
-  async excluir(id: string): Promise<void> {
+  async excluir(id: string, idDono: number): Promise<void> {
     const sql = `
       DELETE FROM clientes
-      WHERE id = $1
+      WHERE id = $1 AND id_dono = $2
     `
 
-    await query(sql, [id])
+    await query(sql, [id, idDono])
   }
 
-  async temFiadosAbertos(clienteId: string): Promise<boolean> {
+  async temFiadosAbertos(clienteId: string, idDono: number): Promise<boolean> {
     const sql = `
       SELECT COUNT(*) as total
       FROM fiados
-      WHERE cliente_id = $1
+      WHERE cliente_id = $1 AND id_dono = $2
       AND status = 'ABERTO'
     `
 
-    const rows = await query<Array<{ total: string }>>(sql, [clienteId])
+    const rows = await query<Array<{ total: string }>>(sql, [clienteId, idDono])
 
     return rows.length > 0
       ? Number(rows[0]!.total) > 0

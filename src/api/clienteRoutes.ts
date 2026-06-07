@@ -12,5 +12,6 @@ router.get('/clientes/:id', autenticar, donoOuFuncionario, (req, res) => cliente
 router.post('/clientes', autenticar, donoOuFuncionario, (req, res) => clienteController.cadastrar(req, res))
 router.put('/clientes/:id', autenticar, donoOuFuncionario, (req, res) => clienteController.atualizar(req, res))
 router.delete('/clientes/:id', autenticar, donoOuFuncionario, (req, res) => clienteController.excluir(req, res))
+router.post('/clientes/:id/pagamento', autenticar, donoOuFuncionario, (req, res) => clienteController.registrarPagamento(req, res))
 
 export default router

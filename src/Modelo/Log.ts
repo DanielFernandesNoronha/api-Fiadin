@@ -18,6 +18,7 @@ export type LogProps = {
   entidade: string | null
   entidadeId: string | null
   dataCriacao: Date
+  id_dono: number
 }
 
 export type LogCriacao = {
@@ -26,6 +27,7 @@ export type LogCriacao = {
   descricao: string
   entidade: string | null
   entidade_id: string | null
+  id_dono: number
 }
 
 export class Log {
@@ -35,8 +37,9 @@ export class Log {
     usuarioId: number,
     acao: TipoAcao,
     descricao: string,
-    entidade?: string,
-    entidadeId?: string | number
+    entidade: string | undefined,
+    entidadeId: string | number | undefined,
+    id_dono: number
   ) {
     const props: LogProps = {
       id: randomUUID(),
@@ -45,7 +48,8 @@ export class Log {
       descricao,
       entidade: entidade || null,
       entidadeId: entidadeId !== undefined ? String(entidadeId) : null,
-      dataCriacao: new Date()
+      dataCriacao: new Date(),
+      id_dono
     }
     return new Log(props)
   }
@@ -56,8 +60,9 @@ export class Log {
     acao: TipoAcao,
     descricao: string,
     dataCriacao: Date,
-    entidade?: string,
-    entidadeId?: string
+    entidade: string | undefined,
+    entidadeId: string | undefined,
+    id_dono: number
   ) {
     const usuarioIdNum = Number(usuarioId)
 
@@ -72,7 +77,8 @@ export class Log {
       descricao,
       entidade: entidade || null,
       entidadeId: entidadeId || null,
-      dataCriacao
+      dataCriacao,
+      id_dono
     }
 
     return new Log(props)
@@ -104,5 +110,9 @@ export class Log {
 
   public get dataCriacao() {
     return this.props.dataCriacao
+  }
+
+  public get id_dono() {
+    return this.props.id_dono
   }
 }

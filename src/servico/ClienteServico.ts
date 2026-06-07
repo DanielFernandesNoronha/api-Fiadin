@@ -21,41 +21,41 @@ export class ClienteServico {
     }
   }
 
-  async criar(dto: CriarClienteDTO, usuarioId: string): Promise<ClienteRespostaDTO> {
+  async criar(dto: CriarClienteDTO, usuarioId: string, idDono: number): Promise<ClienteRespostaDTO> {
     // Criar entidade Cliente
     const cliente = Cliente.build(dto.nome, usuarioId, dto.telefone, dto.endereco)
 
     // Persistir no banco
-    await clienteDAO.criar(cliente)
+    await clienteDAO.criar(cliente, idDono)
 
     return this.toRespostaDTO(cliente)
   }
 
-  async buscarPorId(id: string): Promise<ClienteRespostaDTO | null> {
-    const cliente = await clienteDAO.buscarPorId(id)
+  async buscarPorId(id: string, idDono: number): Promise<ClienteRespostaDTO | null> {
+    const cliente = await clienteDAO.buscarPorId(id, idDono)
     if (!cliente) {
       return null
     }
     return this.toRespostaDTO(cliente)
   }
 
-  async listarTodos(): Promise<ClienteRespostaDTO[]> {
-    const clientes = await clienteDAO.listarTodos()
+  async listarTodos(idDono: number): Promise<ClienteRespostaDTO[]> {
+    const clientes = await clienteDAO.listarTodos(idDono)
     return clientes.map(c => this.toRespostaDTO(c))
   }
 
-  async listarComFiados(): Promise<ClienteComFiadosDTO[]> {
-    return await clienteDAO.listarComTotalFiados()
+  async listarComFiados(idDono: number): Promise<ClienteComFiadosDTO[]> {
+    return await clienteDAO.listarComTotalFiados(idDono)
   }
 
-  async buscarPorNome(nome: string): Promise<ClienteRespostaDTO[]> {
-    const clientes = await clienteDAO.buscarPorNome(nome)
+  async buscarPorNome(nome: string, idDono: number): Promise<ClienteRespostaDTO[]> {
+    const clientes = await clienteDAO.buscarPorNome(nome, idDono)
     return clientes.map(c => this.toRespostaDTO(c))
   }
 
-  async atualizar(id: string, dto: AtualizarClienteDTO): Promise<ClienteRespostaDTO> {
+  async atualizar(id: string, dto: AtualizarClienteDTO, idDono: number): Promise<ClienteRespostaDTO> {
     // Buscar cliente existente
-    let cliente = await clienteDAO.buscarPorId(id)
+    let cliente = await clienteDAO.buscarPorId(id, idDono)
     if (!cliente) {
       throw new Error('Cliente não encontrado')
     }
@@ -74,24 +74,24 @@ export class ClienteServico {
     }
 
     // Persistir alterações
-    await clienteDAO.atualizar(cliente)
+    await clienteDAO.atualizar(cliente, idDono)
 
     return this.toRespostaDTO(cliente)
   }
 
-  async excluir(id: string): Promise<void> {
-    const cliente = await clienteDAO.buscarPorId(id)
+  async excluir(id: string, idDono: number): Promise<void> {
+    const cliente = await clienteDAO.buscarPorId(id, idDono)
     if (!cliente) {
       throw new Error('Cliente não encontrado')
     }
 
     // Verificar se cliente tem fiados em aberto
-    const temFiadosAbertos = await clienteDAO.temFiadosAbertos(id)
+    const temFiadosAbertos = await clienteDAO.temFiadosAbertos(id, idDono)
     if (temFiadosAbertos) {
       throw new Error('Não é possível excluir cliente com fiados em aberto')
     }
 
-    await clienteDAO.excluir(id)
+    await clienteDAO.excluir(id, idDono)
   }
 }
 

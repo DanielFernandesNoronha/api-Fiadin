@@ -9,6 +9,8 @@ export class FiadoController {
     try {
       const filtro: FiltroFiadoDTO = {}
       const { clienteId, status, dataInicio, dataFim } = req.query
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (clienteId) {
         filtro.clienteId = String(clienteId)
@@ -33,8 +35,8 @@ export class FiadoController {
       }
 
       const fiados = Object.keys(filtro).length > 0
-        ? await fiadoServico.listarComFiltros(filtro)
-        : await fiadoServico.listarTodos()
+        ? await fiadoServico.listarComFiltros(filtro, idDono)
+        : await fiadoServico.listarTodos(idDono)
 
       sucesso(res, fiados, 'Fiados listados com sucesso')
     } catch (error) {
@@ -45,7 +47,10 @@ export class FiadoController {
 
   async listarComCliente(req: Request, res: Response): Promise<void> {
     try {
-      const fiados = await fiadoServico.listarComCliente()
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
+
+      const fiados = await fiadoServico.listarComCliente(idDono)
       sucesso(res, fiados, 'Fiados com cliente listados com sucesso')
     } catch (error) {
       console.error('Erro ao listar fiados com cliente:', error)
@@ -55,7 +60,10 @@ export class FiadoController {
 
   async obterResumo(req: Request, res: Response): Promise<void> {
     try {
-      const resumo = await fiadoServico.obterResumoFinanceiro()
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
+
+      const resumo = await fiadoServico.obterResumoFinanceiro(idDono)
       sucesso(res, resumo, 'Resumo financeiro obtido com sucesso')
     } catch (error) {
       console.error('Erro ao obter resumo financeiro:', error)
@@ -67,13 +75,15 @@ export class FiadoController {
     try {
       const rawId = req.params.id
       const id = Array.isArray(rawId) ? rawId[0] : rawId
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (!id) {
         erro(res, 'ID inválido')
         return
       }
 
-      const fiado = await fiadoServico.buscarPorId(id)
+      const fiado = await fiadoServico.buscarPorId(id, idDono)
 
       if (!fiado) {
         naoEncontrado(res, 'Fiado não encontrado')
@@ -91,9 +101,10 @@ export class FiadoController {
     try {
       const { clienteId, descricao, valor } = req.body
       const usuarioId = req.usuario?.id
+      const idDono = req.usuario?.id_dono;
 
-      if (!usuarioId) {
-        naoAutorizado(res, 'Usuário não autenticado')
+      if (!usuarioId || !idDono) {
+        naoAutorizado(res, 'Usuário não autenticado ou sem dono')
         return
       }
 
@@ -111,16 +122,18 @@ export class FiadoController {
       const dto: CriarFiadoDTO = {
         clienteId: String(clienteId),
         descricao: String(descricao),
-        valor: parsedValor
+        valor: parsedValor,
+        status: req.body.status
       }
 
-      const fiado = await fiadoServico.criar(dto, String(usuarioId))
+      const fiado = await fiadoServico.criar(dto, String(usuarioId), idDono)
 
       try {
         await logServico.registrarRegistroFiado(
           String(usuarioId),
           fiado.id,
-          fiado.valor
+          fiado.valor,
+          idDono
         )
       } catch (logError) {
         console.error('Erro ao registrar log de cadastro de fiado:', logError)
@@ -139,6 +152,8 @@ export class FiadoController {
       const id = Array.isArray(rawId) ? rawId[0] : rawId
       const { descricao, valor } = req.body
       const dto: AtualizarFiadoDTO = {}
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (!id) {
         erro(res, 'ID inválido')
@@ -163,14 +178,15 @@ export class FiadoController {
         return
       }
 
-      const fiado = await fiadoServico.atualizar(id, dto)
+      const fiado = await fiadoServico.atualizar(id, dto, idDono)
 
       try {
         await logServico.registrarAtualizacao(
           String(req.usuario?.id ?? '0'),
           'fiado',
           id,
-          `Fiado ${id} atualizado`
+          `Fiado ${id} atualizado`,
+          idDono
         )
       } catch (logError) {
         console.error('Erro ao registrar log de atualização de fiado:', logError)
@@ -191,19 +207,22 @@ export class FiadoController {
     try {
       const rawId = req.params.id
       const id = Array.isArray(rawId) ? rawId[0] : rawId
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (!id) {
         erro(res, 'ID inválido')
         return
       }
 
-      const fiado = await fiadoServico.quitar(id)
+      const fiado = await fiadoServico.quitar(id, idDono)
 
       try {
         await logServico.registrarQuitacaoFiado(
           String(req.usuario?.id ?? '0'),
           fiado.id,
-          fiado.valor
+          fiado.valor,
+          idDono
         )
       } catch (logError) {
         console.error('Erro ao registrar log de quitação de fiado:', logError)
@@ -224,20 +243,23 @@ export class FiadoController {
     try {
       const rawId = req.params.id
       const id = Array.isArray(rawId) ? rawId[0] : rawId
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (!id) {
         erro(res, 'ID inválido')
         return
       }
 
-      const fiado = await fiadoServico.reabrir(id)
+      const fiado = await fiadoServico.reabrir(id, idDono)
 
       try {
         await logServico.registrarAtualizacao(
           String(req.usuario?.id ?? '0'),
           'fiado',
           id,
-          `Fiado ${id} reaberto`
+          `Fiado ${id} reaberto`,
+          idDono
         )
       } catch (logError) {
         console.error('Erro ao registrar log de reabertura de fiado:', logError)
@@ -258,20 +280,23 @@ export class FiadoController {
     try {
       const rawId = req.params.id
       const id = Array.isArray(rawId) ? rawId[0] : rawId
+      const idDono = req.usuario?.id_dono;
+      if (!idDono) { naoAutorizado(res, 'Usuário sem dono vinculado'); return; }
 
       if (!id) {
         erro(res, 'ID inválido')
         return
       }
 
-      await fiadoServico.excluir(id)
+      await fiadoServico.excluir(id, idDono)
 
       try {
         await logServico.registrarExclusao(
           String(req.usuario?.id ?? '0'),
           'fiado',
           id,
-          `Fiado ${id} excluído`
+          `Fiado ${id} excluído`,
+          idDono
         )
       } catch (logError) {
         console.error('Erro ao registrar log de exclusão de fiado:', logError)

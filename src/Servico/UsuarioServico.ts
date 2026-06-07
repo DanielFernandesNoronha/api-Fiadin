@@ -50,7 +50,8 @@ export class UsuarioServico {
       nome: usuario.nome,
       email: usuario.email,
       senha: usuario.senha,
-      tipo: usuario.tipo
+      tipo: usuario.tipo,
+      id_dono: dto.id_dono
     })
 
     // Atualiza o ID na entidade
@@ -71,12 +72,14 @@ export class UsuarioServico {
     }
 
     const id = this.obterIdUsuario(usuario)
+    const id_dono = usuario.tipo === TipoUsuario.DONO ? id : usuario.id_dono!;
 
     const token = gerarToken({
       id,
       nome: usuario.nome,
       email: usuario.email,
-      tipo: usuario.tipo
+      tipo: usuario.tipo,
+      id_dono
     })
 
     return {
@@ -84,7 +87,8 @@ export class UsuarioServico {
       usuario: {
         id,
         nome: usuario.nome,
-        tipo: usuario.tipo
+        tipo: usuario.tipo,
+        id_dono
       }
     }
   }

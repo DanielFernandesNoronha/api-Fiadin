@@ -19,6 +19,7 @@ export class FiadoServico {
       clienteId: fiado.clienteId,
       descricao: fiado.descricao,
       valor: fiado.valor,
+      valorPago: fiado.valorPago,
       status: fiado.status,
       registradoPor: fiado.registradoPor,
       dataCriacao: fiado.dataCriacao,
@@ -26,9 +27,9 @@ export class FiadoServico {
     }
   }
 
-  async criar(dto: CriarFiadoDTO, usuarioId: string): Promise<FiadoRespostaDTO> {
+  async criar(dto: CriarFiadoDTO, usuarioId: string, idDono: number): Promise<FiadoRespostaDTO> {
     // Verificar se cliente existe
-    const cliente = await clienteDAO.buscarPorId(dto.clienteId)
+    const cliente = await clienteDAO.buscarPorId(dto.clienteId, idDono)
     if (!cliente) {
       throw new Error('Cliente não encontrado')
     }
@@ -39,49 +40,52 @@ export class FiadoServico {
     }
 
     // Criar entidade Fiado
-    const fiado = Fiado.build(dto.clienteId, dto.descricao, dto.valor, usuarioId)
+    let fiado = Fiado.build(dto.clienteId, dto.descricao, dto.valor, usuarioId)
+    if (dto.status === StatusFiado.QUITADO) {
+      fiado = fiado.quitar()
+    }
 
     // Persistir no banco
-    await fiadoDAO.criar(fiado)
+    await fiadoDAO.criar(fiado, idDono)
 
     return this.toRespostaDTO(fiado)
   }
 
-  async buscarPorId(id: string): Promise<FiadoRespostaDTO | null> {
-    const fiado = await fiadoDAO.buscarPorId(id)
+  async buscarPorId(id: string, idDono: number): Promise<FiadoRespostaDTO | null> {
+    const fiado = await fiadoDAO.buscarPorId(id, idDono)
     if (!fiado) {
       return null
     }
     return this.toRespostaDTO(fiado)
   }
 
-  async listarTodos(): Promise<FiadoRespostaDTO[]> {
-    const fiados = await fiadoDAO.listarTodos()
+  async listarTodos(idDono: number): Promise<FiadoRespostaDTO[]> {
+    const fiados = await fiadoDAO.listarTodos(idDono)
     return fiados.map(f => this.toRespostaDTO(f))
   }
 
-  async listarPorCliente(clienteId: string): Promise<FiadoRespostaDTO[]> {
-    const fiados = await fiadoDAO.listarPorCliente(clienteId)
+  async listarPorCliente(clienteId: string, idDono: number): Promise<FiadoRespostaDTO[]> {
+    const fiados = await fiadoDAO.listarPorCliente(clienteId, idDono)
     return fiados.map(f => this.toRespostaDTO(f))
   }
 
-  async listarPorStatus(status: StatusFiado): Promise<FiadoRespostaDTO[]> {
-    const fiados = await fiadoDAO.listarPorStatus(status)
+  async listarPorStatus(status: StatusFiado, idDono: number): Promise<FiadoRespostaDTO[]> {
+    const fiados = await fiadoDAO.listarPorStatus(status, idDono)
     return fiados.map(f => this.toRespostaDTO(f))
   }
 
-  async listarComFiltros(filtros: FiltroFiadoDTO): Promise<FiadoRespostaDTO[]> {
-    const fiados = await fiadoDAO.listarComFiltros(filtros)
+  async listarComFiltros(filtros: FiltroFiadoDTO, idDono: number): Promise<FiadoRespostaDTO[]> {
+    const fiados = await fiadoDAO.listarComFiltros(filtros, idDono)
     return fiados.map(f => this.toRespostaDTO(f))
   }
 
-  async listarComCliente(): Promise<FiadoComClienteDTO[]> {
-    return await fiadoDAO.listarComDadosCliente()
+  async listarComCliente(idDono: number): Promise<FiadoComClienteDTO[]> {
+    return await fiadoDAO.listarComDadosCliente(idDono)
   }
 
-  async atualizar(id: string, dto: AtualizarFiadoDTO): Promise<FiadoRespostaDTO> {
+  async atualizar(id: string, dto: AtualizarFiadoDTO, idDono: number): Promise<FiadoRespostaDTO> {
     // Buscar fiado existente
-    let fiado = await fiadoDAO.buscarPorId(id)
+    let fiado = await fiadoDAO.buscarPorId(id, idDono)
     if (!fiado) {
       throw new Error('Fiado não encontrado')
     }
@@ -104,14 +108,14 @@ export class FiadoServico {
     }
 
     // Persistir alterações
-    await fiadoDAO.atualizar(fiado)
+    await fiadoDAO.atualizar(fiado, idDono)
 
     return this.toRespostaDTO(fiado)
   }
 
-  async quitar(id: string): Promise<FiadoRespostaDTO> {
+  async quitar(id: string, idDono: number): Promise<FiadoRespostaDTO> {
     // Buscar fiado existente
-    let fiado = await fiadoDAO.buscarPorId(id)
+    let fiado = await fiadoDAO.buscarPorId(id, idDono)
     if (!fiado) {
       throw new Error('Fiado não encontrado')
     }
@@ -125,14 +129,14 @@ export class FiadoServico {
     fiado = fiado.quitar()
 
     // Persistir alterações
-    await fiadoDAO.atualizar(fiado)
+    await fiadoDAO.atualizar(fiado, idDono)
 
     return this.toRespostaDTO(fiado)
   }
 
-  async reabrir(id: string): Promise<FiadoRespostaDTO> {
+  async reabrir(id: string, idDono: number): Promise<FiadoRespostaDTO> {
     // Buscar fiado existente
-    let fiado = await fiadoDAO.buscarPorId(id)
+    let fiado = await fiadoDAO.buscarPorId(id, idDono)
     if (!fiado) {
       throw new Error('Fiado não encontrado')
     }
@@ -146,22 +150,22 @@ export class FiadoServico {
     fiado = fiado.reabrir()
 
     // Persistir alterações
-    await fiadoDAO.atualizar(fiado)
+    await fiadoDAO.atualizar(fiado, idDono)
 
     return this.toRespostaDTO(fiado)
   }
 
-  async obterResumoFinanceiro(): Promise<ResumoFinanceiroDTO> {
-    return await fiadoDAO.obterResumoFinanceiro()
+  async obterResumoFinanceiro(idDono: number): Promise<ResumoFinanceiroDTO> {
+    return await fiadoDAO.obterResumoFinanceiro(idDono)
   }
 
-  async excluir(id: string): Promise<void> {
-    const fiado = await fiadoDAO.buscarPorId(id)
+  async excluir(id: string, idDono: number): Promise<void> {
+    const fiado = await fiadoDAO.buscarPorId(id, idDono)
     if (!fiado) {
       throw new Error('Fiado não encontrado')
     }
 
-    await fiadoDAO.excluir(id)
+    await fiadoDAO.excluir(id, idDono)
   }
 }
 

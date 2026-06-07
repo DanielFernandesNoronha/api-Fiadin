@@ -5,6 +5,7 @@ export type CriarFiadoDTO = {
   clienteId: string
   descricao: string
   valor: number
+  status?: StatusFiado
 }
 
 // DTO para atualização de fiado (entrada)
@@ -19,6 +20,7 @@ export type FiadoRespostaDTO = {
   clienteId: string
   descricao: string
   valor: number
+  valorPago: number
   status: StatusFiado
   registradoPor: string
   dataCriacao: Date
@@ -30,6 +32,7 @@ export type FiadoComClienteDTO = {
   id: string
   descricao: string
   valor: number
+  valorPago: number
   status: StatusFiado
   dataCriacao: Date
   dataQuitacao: Date | null

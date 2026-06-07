@@ -10,6 +10,7 @@ export type FiadoProps = {
   clienteId: string
   descricao: string
   valor: number
+  valorPago: number
   status: StatusFiado
   registradoPor: string
   dataCriacao: Date
@@ -25,6 +26,7 @@ export class Fiado {
       clienteId,
       descricao,
       valor,
+      valorPago: 0,
       status: StatusFiado.ABERTO,
       registradoPor,
       dataCriacao: new Date(),
@@ -38,6 +40,7 @@ export class Fiado {
     clienteId: string,
     descricao: string,
     valor: number,
+    valorPago: number,
     status: StatusFiado,
     registradoPor: string,
     dataCriacao: Date,
@@ -48,6 +51,7 @@ export class Fiado {
       clienteId,
       descricao,
       valor,
+      valorPago,
       status,
       registradoPor,
       dataCriacao,
@@ -75,6 +79,7 @@ export class Fiado {
   public quitar(): Fiado {
     const novasProps: FiadoProps = {
       ...this.props,
+      valorPago: this.props.valor,
       status: StatusFiado.QUITADO,
       dataQuitacao: new Date()
     }
@@ -84,8 +89,20 @@ export class Fiado {
   public reabrir(): Fiado {
     const novasProps: FiadoProps = {
       ...this.props,
+      valorPago: 0,
       status: StatusFiado.ABERTO,
       dataQuitacao: null
+    }
+    return new Fiado(novasProps)
+  }
+
+  public amortizar(valorAmortizado: number): Fiado {
+    const novoValorPago = Math.min(this.props.valorPago + valorAmortizado, this.props.valor);
+    const novasProps: FiadoProps = {
+      ...this.props,
+      valorPago: novoValorPago,
+      status: novoValorPago >= this.props.valor ? StatusFiado.QUITADO : StatusFiado.ABERTO,
+      dataQuitacao: novoValorPago >= this.props.valor ? new Date() : null
     }
     return new Fiado(novasProps)
   }
@@ -104,6 +121,10 @@ export class Fiado {
 
   public get valor() {
     return this.props.valor
+  }
+
+  public get valorPago() {
+    return this.props.valorPago
   }
 
   public get status() {

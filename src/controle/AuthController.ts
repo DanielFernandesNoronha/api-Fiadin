@@ -42,11 +42,14 @@ export class AuthController {
         return;
       }
 
+      const id_dono = usuario.id_dono || usuario.id!;
+
       const token = gerarToken({
         id: usuario.id!,
         nome: usuario.nome,
         email: usuario.email,
-        tipo: usuario.tipo
+        tipo: usuario.tipo,
+        id_dono
       });
 
       // ✅ LOG CORRIGIDO
@@ -55,7 +58,8 @@ export class AuthController {
         TipoAcao.LOGIN,
         `Usuário ${usuario.nome} realizou login`,
         'usuarios',
-        usuario.id!
+        usuario.id!,
+        id_dono
       );
 
       await logDAO.registrar(log);
@@ -65,7 +69,8 @@ export class AuthController {
         usuario: {
           id: usuario.id!,
           nome: usuario.nome,
-          tipo: usuario.tipo
+          tipo: usuario.tipo,
+          id_dono
         }
       };
 
@@ -102,30 +107,33 @@ export class AuthController {
         return;
       }
 
-      const existeDono = await usuarioDAO.existeDono();
-
-      if (tipo === TipoUsuario.DONO) {
-        if (existeDono && (!usuarioLogado || usuarioLogado.tipo !== TipoUsuario.DONO)) {
-          erro(res, 'Já existe um dono cadastrado. Apenas o dono pode cadastrar outro dono.', 403);
-          return;
-        }
+      // Se estiver logado, apenas DONO pode cadastrar outros usuários
+      if (usuarioLogado && usuarioLogado.tipo !== TipoUsuario.DONO) {
+        erro(res, 'Apenas o dono pode cadastrar novos usuários', 403);
+        return;
       }
 
-      if (tipo === TipoUsuario.FUNCIONARIO) {
-        if (!usuarioLogado || usuarioLogado.tipo !== TipoUsuario.DONO) {
-          erro(res, 'Apenas o dono pode cadastrar funcionários', 403);
-          return;
-        }
+      // Se não estiver logado, não pode cadastrar funcionários (apenas novos Donos/empresas)
+      if (tipo === TipoUsuario.FUNCIONARIO && !usuarioLogado) {
+        erro(res, 'Apenas o dono logado pode cadastrar funcionários', 403);
+        return;
       }
 
       const senhaCriptografada = await hashSenha(senha);
+
+      // Define o id_dono (compartilha o mesmo id_dono se cadastrado por usuário logado)
+      const id_dono = usuarioLogado ? usuarioLogado.id_dono : undefined;
 
       const novoId = await usuarioDAO.criar({
         nome,
         email,
         senha: senhaCriptografada,
-        tipo
+        tipo,
+        id_dono
       });
+
+      // O id_dono real do registro (se for dono criado sem estar logado, ele próprio é o dono)
+      const idDonoLog = id_dono || novoId;
 
       // ✅ LOG CORRIGIDO
       const log = Log.build(
@@ -133,7 +141,8 @@ export class AuthController {
         TipoAcao.CADASTRO_USUARIO,
         `Usuário ${nome} (${tipo}) cadastrado`,
         'usuarios',
-        novoId
+        novoId,
+        idDonoLog
       );
 
       await logDAO.registrar(log);
@@ -145,7 +154,8 @@ export class AuthController {
         nome: usuarioCriado!.nome,
         email: usuarioCriado!.email,
         tipo: usuarioCriado!.tipo,
-        dataCriacao: usuarioCriado!.dataCriacao
+        dataCriacao: usuarioCriado!.dataCriacao,
+        id_dono: usuarioCriado!.id_dono
       };
 
       sucesso(res, usuarioPublico, 'Usuário cadastrado com sucesso', 201);
@@ -180,7 +190,8 @@ export class AuthController {
         nome: usuario.nome,
         email: usuario.email,
         tipo: usuario.tipo,
-        dataCriacao: usuario.dataCriacao
+        dataCriacao: usuario.dataCriacao,
+        id_dono: usuario.id_dono
       };
 
       sucesso(res, usuarioPublico, 'Perfil obtido com sucesso');

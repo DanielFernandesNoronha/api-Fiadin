@@ -16,7 +16,7 @@ const JWT_EXPIRATION = '24h';
  * @param payload - Dados do usuário para incluir no token
  * @returns Token JWT assinado
  */
-export function gerarToken(payload: { id: number; nome: string; email: string; tipo: TipoUsuario }): string {
+export function gerarToken(payload: { id: number; nome: string; email: string; tipo: TipoUsuario; id_dono: number }): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRATION });
 }
 

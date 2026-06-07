@@ -7,6 +7,7 @@ export type CriarLogDTO = {
   descricao: string
   entidade?: string
   entidadeId?: string
+  id_dono: number
 }
 
 // DTO para resposta de log (saída)

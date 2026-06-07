@@ -15,7 +15,8 @@ function mapRowToUsuario(row: any): Usuario {
     row.email,
     row.senha,
     row.tipo as TipoUsuario,
-    new Date(row.data_criacao)
+    new Date(row.data_criacao),
+    row.id_dono
   );
 }
 
@@ -29,8 +30,8 @@ export class UsuarioDAO {
    */
   async criar(usuario: CriarUsuarioDTO): Promise<number> {
     const sql = `
-      INSERT INTO usuarios (nome, email, senha, tipo, data_criacao)
-      VALUES ($1, $2, $3, $4, NOW())
+      INSERT INTO usuarios (nome, email, senha, tipo, data_criacao, id_dono)
+      VALUES ($1, $2, $3, $4, NOW(), $5)
       RETURNING id
     `;
 
@@ -38,7 +39,8 @@ export class UsuarioDAO {
       usuario.nome,
       usuario.email,
       usuario.senha,
-      usuario.tipo
+      usuario.tipo,
+      usuario.id_dono || null
     ]);
 
     return rows[0]?.id ?? 0;
@@ -67,43 +69,59 @@ export class UsuarioDAO {
   }
 
   /**
-   * Lista todos os usuários (sem senha)
+   * Lista todos os usuários (sem senha), filtrando por idDono se fornecido
    */
-  async listarTodos(): Promise<UsuarioRespostaDTO[]> {
-    const sql = `
-      SELECT id, nome, email, tipo, data_criacao
+  async listarTodos(idDono?: number): Promise<UsuarioRespostaDTO[]> {
+    let sql = `
+      SELECT id, nome, email, tipo, data_criacao, id_dono
       FROM usuarios
-      ORDER BY data_criacao DESC
     `;
+    const params: any[] = [];
 
-    const rows = await query<any[]>(sql);
+    if (idDono) {
+      sql += ` WHERE id_dono = $1 OR id = $1`;
+      params.push(idDono);
+    }
+
+    sql += ` ORDER BY data_criacao DESC`;
+
+    const rows = await query<any[]>(sql, params);
     return rows.map(r => ({
       id: r.id,
       nome: r.nome,
       email: r.email,
       tipo: r.tipo,
-      dataCriacao: new Date(r.data_criacao)
+      dataCriacao: new Date(r.data_criacao),
+      id_dono: r.id_dono
     }));
   }
 
   /**
-   * Lista usuários por tipo
+   * Lista usuários por tipo, filtrando por idDono se fornecido
    */
-  async listarPorTipo(tipo: TipoUsuario): Promise<UsuarioRespostaDTO[]> {
-    const sql = `
-      SELECT id, nome, email, tipo, data_criacao
+  async listarPorTipo(tipo: TipoUsuario, idDono?: number): Promise<UsuarioRespostaDTO[]> {
+    let sql = `
+      SELECT id, nome, email, tipo, data_criacao, id_dono
       FROM usuarios
       WHERE tipo = $1
-      ORDER BY data_criacao DESC
     `;
+    const params: any[] = [tipo];
 
-    const rows = await query<any[]>(sql, [tipo]);
+    if (idDono) {
+      sql += ` AND (id_dono = $2 OR id = $2)`;
+      params.push(idDono);
+    }
+
+    sql += ` ORDER BY data_criacao DESC`;
+
+    const rows = await query<any[]>(sql, params);
     return rows.map(r => ({
       id: r.id,
       nome: r.nome,
       email: r.email,
       tipo: r.tipo,
-      dataCriacao: new Date(r.data_criacao)
+      dataCriacao: new Date(r.data_criacao),
+      id_dono: r.id_dono
     }));
   }
 
@@ -177,15 +195,21 @@ export class UsuarioDAO {
   }
 
   /**
-   * Conta total de usuários
+   * Conta total de usuários (filtrando por idDono se fornecido)
    */
-  async contarTotal(): Promise<number> {
-    const sql = `
+  async contarTotal(idDono?: number): Promise<number> {
+    let sql = `
       SELECT COUNT(*)::int as total
       FROM usuarios
     `;
+    const params: any[] = [];
 
-    const rows = await query<{ total: number }[]>(sql);
+    if (idDono) {
+      sql += ` WHERE id_dono = $1 OR id = $1`;
+      params.push(idDono);
+    }
+
+    const rows = await query<{ total: number }[]>(sql, params);
 
     return rows[0]?.total ?? 0;
   }

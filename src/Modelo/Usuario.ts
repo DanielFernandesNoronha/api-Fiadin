@@ -10,18 +10,20 @@ export type UsuarioProps = {
   senha: string
   tipo: TipoUsuario
   dataCriacao: Date
+  id_dono?: number | undefined
 }
 
 export class Usuario {
   private constructor(private props: UsuarioProps) {}
 
-  public static build(nome: string, email: string, senha: string, tipo: TipoUsuario) {
+  public static build(nome: string, email: string, senha: string, tipo: TipoUsuario, id_dono?: number) {
     return new Usuario({
       nome,
       email,
       senha,
       tipo,
-      dataCriacao: new Date()
+      dataCriacao: new Date(),
+      id_dono
     })
   }
 
@@ -31,7 +33,8 @@ export class Usuario {
     email: string,
     senha: string,
     tipo: TipoUsuario,
-    dataCriacao: Date
+    dataCriacao: Date,
+    id_dono?: number
   ) {
     return new Usuario({
       id,
@@ -39,7 +42,8 @@ export class Usuario {
       email,
       senha,
       tipo,
-      dataCriacao
+      dataCriacao,
+      id_dono
     })
   }
 
@@ -90,5 +94,9 @@ export class Usuario {
 
   public get dataCriacao() {
     return this.props.dataCriacao
+  }
+
+  public get id_dono() {
+    return this.props.id_dono
   }
 }

@@ -17,6 +17,7 @@ interface FiadoRow {
   cliente_id: string
   descricao: string
   valor: number
+  valor_pago: number
   status: StatusFiado
   registrado_por: string
   data_criacao: Date
@@ -27,6 +28,7 @@ interface FiadoComClienteRow {
   id: string
   descricao: string
   valor: number
+  valor_pago: number
   status: StatusFiado
   data_criacao: Date
   data_quitacao: Date | null
@@ -50,28 +52,28 @@ export class FiadoDAO {
       row.cliente_id,
       row.descricao,
       Number(row.valor),
-      row.status,
+      Number(row.valor_pago ?? 0),
+      row.status as StatusFiado,
       row.registrado_por,
       new Date(row.data_criacao),
-      row.data_quitacao
-        ? new Date(row.data_quitacao)
-        : null
+      row.data_quitacao ? new Date(row.data_quitacao) : null
     )
   }
 
-  async criar(fiado: Fiado): Promise<void> {
+  async criar(fiado: Fiado, idDono: number): Promise<void> {
     const sql = `
       INSERT INTO fiados (
         id,
         cliente_id,
         descricao,
         valor,
+        valor_pago,
         status,
         registrado_por,
         data_criacao,
-        data_quitacao
+        id_dono
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     `
 
     await query(sql, [
@@ -79,92 +81,88 @@ export class FiadoDAO {
       fiado.clienteId,
       fiado.descricao,
       fiado.valor,
+      fiado.valorPago,
       fiado.status,
       fiado.registradoPor,
       fiado.dataCriacao,
-      fiado.dataQuitacao
+      idDono
     ])
   }
 
-  async buscarPorId(id: string): Promise<Fiado | null> {
+  async buscarPorId(id: string, idDono: number): Promise<Fiado | null> {
     const sql = `
       SELECT *
       FROM fiados
-      WHERE id = $1
+      WHERE id = $1 AND id_dono = $2
     `
 
-    const rows = await query<FiadoRow[]>(sql, [id])
+    const rows = await query<FiadoRow[]>(sql, [id, idDono])
 
-    return rows.length > 0
-      ? this.toEntity(rows[0]!)
-      : null
+    return rows.length > 0 ? this.toEntity(rows[0]!) : null
   }
 
-  async listarTodos(): Promise<Fiado[]> {
+  async listarTodos(idDono: number): Promise<Fiado[]> {
     const sql = `
       SELECT *
       FROM fiados
+      WHERE id_dono = $1
       ORDER BY data_criacao DESC
     `
 
-    const rows = await query<FiadoRow[]>(sql)
+    const rows = await query<FiadoRow[]>(sql, [idDono])
 
     return rows.map(row => this.toEntity(row))
   }
 
-  async listarPorCliente(clienteId: string): Promise<Fiado[]> {
+  async listarPorCliente(clienteId: string, idDono: number): Promise<Fiado[]> {
     const sql = `
       SELECT *
       FROM fiados
-      WHERE cliente_id = $1
+      WHERE cliente_id = $1 AND id_dono = $2
       ORDER BY data_criacao DESC
     `
 
-    const rows = await query<FiadoRow[]>(sql, [clienteId])
+    const rows = await query<FiadoRow[]>(sql, [clienteId, idDono])
 
     return rows.map(row => this.toEntity(row))
   }
 
-  async listarPorStatus(status: StatusFiado): Promise<Fiado[]> {
+  async listarPorStatus(status: StatusFiado, idDono: number): Promise<Fiado[]> {
     const sql = `
       SELECT *
       FROM fiados
-      WHERE status = $1
+      WHERE status = $1 AND id_dono = $2
       ORDER BY data_criacao DESC
     `
 
-    const rows = await query<FiadoRow[]>(sql, [status])
+    const rows = await query<FiadoRow[]>(sql, [status, idDono])
 
     return rows.map(row => this.toEntity(row))
   }
 
-  async listarComFiltros(filtros: FiltroFiadoDTO): Promise<Fiado[]> {
-    let sql = `
-      SELECT *
-      FROM fiados
-      WHERE 1=1
-    `
-
-    const params: unknown[] = []
+  async listarComFiltros(filtros: FiltroFiadoDTO, idDono: number): Promise<Fiado[]> {
+    let sql = `SELECT * FROM fiados WHERE id_dono = $1`
+    const params: any[] = [idDono]
+    let paramIndex = 2
 
     if (filtros.clienteId) {
+      sql += ` AND cliente_id = $${paramIndex++}`
       params.push(filtros.clienteId)
-      sql += ` AND cliente_id = $${params.length}`
     }
 
     if (filtros.status) {
+      sql += ` AND status = $${paramIndex++}`
       params.push(filtros.status)
-      sql += ` AND status = $${params.length}`
     }
 
     if (filtros.dataInicio) {
+      sql += ` AND data_criacao >= $${paramIndex++}`
       params.push(filtros.dataInicio)
-      sql += ` AND data_criacao >= $${params.length}`
     }
 
     if (filtros.dataFim) {
+      sql += ` AND data_criacao <= $${paramIndex++}`
       params.push(filtros.dataFim)
-      sql += ` AND data_criacao <= $${params.length}`
     }
 
     sql += ` ORDER BY data_criacao DESC`
@@ -174,34 +172,34 @@ export class FiadoDAO {
     return rows.map(row => this.toEntity(row))
   }
 
-  async listarComDadosCliente(): Promise<FiadoComClienteDTO[]> {
+  async listarComDadosCliente(idDono: number): Promise<FiadoComClienteDTO[]> {
     const sql = `
-      SELECT
+      SELECT 
         f.id,
         f.descricao,
         f.valor,
+        f.valor_pago,
         f.status,
         f.data_criacao,
         f.data_quitacao,
         c.id as cliente_id,
         c.nome as cliente_nome
       FROM fiados f
-      INNER JOIN clientes c
-        ON f.cliente_id = c.id
+      JOIN clientes c ON f.cliente_id = c.id
+      WHERE f.id_dono = $1
       ORDER BY f.data_criacao DESC
     `
 
-    const rows = await query<FiadoComClienteRow[]>(sql)
+    const rows = await query<FiadoComClienteRow[]>(sql, [idDono])
 
     return rows.map(row => ({
       id: row.id,
       descricao: row.descricao,
       valor: Number(row.valor),
-      status: row.status,
+      valorPago: Number(row.valor_pago ?? 0),
+      status: row.status as StatusFiado,
       dataCriacao: new Date(row.data_criacao),
-      dataQuitacao: row.data_quitacao
-        ? new Date(row.data_quitacao)
-        : null,
+      dataQuitacao: row.data_quitacao ? new Date(row.data_quitacao) : null,
       cliente: {
         id: row.cliente_id,
         nome: row.cliente_nome
@@ -209,84 +207,62 @@ export class FiadoDAO {
     }))
   }
 
-  async atualizar(fiado: Fiado): Promise<void> {
+  async atualizar(fiado: Fiado, idDono: number): Promise<void> {
     const sql = `
       UPDATE fiados
       SET
         descricao = $1,
         valor = $2,
-        status = $3,
-        data_quitacao = $4
-      WHERE id = $5
+        valor_pago = $3,
+        status = $4,
+        data_quitacao = $5
+      WHERE id = $6 AND id_dono = $7
     `
 
     await query(sql, [
       fiado.descricao,
       fiado.valor,
+      fiado.valorPago,
       fiado.status,
       fiado.dataQuitacao,
-      fiado.id
+      fiado.id,
+      idDono
     ])
   }
 
-  async excluir(id: string): Promise<void> {
+  async excluir(id: string, idDono: number): Promise<void> {
     const sql = `
       DELETE FROM fiados
-      WHERE id = $1
+      WHERE id = $1 AND id_dono = $2
     `
 
-    await query(sql, [id])
+    await query(sql, [id, idDono])
   }
 
-  async obterResumoFinanceiro(): Promise<ResumoFinanceiroDTO> {
+  async obterResumoFinanceiro(idDono: number): Promise<ResumoFinanceiroDTO> {
     const sql = `
-      SELECT
-        COALESCE(
-          SUM(
-            CASE
-              WHEN status = 'ABERTO'
-              THEN valor
-              ELSE 0
-            END
-          ),
-          0
-        ) as total_aberto,
-
-        COALESCE(
-          SUM(
-            CASE
-              WHEN status = 'QUITADO'
-              THEN valor
-              ELSE 0
-            END
-          ),
-          0
-        ) as total_quitado,
-
-        COUNT(
-          CASE
-            WHEN status = 'ABERTO'
-            THEN 1
-          END
-        ) as quantidade_abertos,
-
-        COUNT(
-          CASE
-            WHEN status = 'QUITADO'
-            THEN 1
-          END
-        ) as quantidade_quitados
-
+      SELECT 
+        COALESCE(SUM(CASE WHEN status = 'ABERTO' THEN valor - valor_pago ELSE 0 END), 0) as total_aberto,
+        COALESCE(SUM(valor_pago), 0) as total_recebido,
+        COUNT(CASE WHEN status = 'ABERTO' THEN 1 END) as qtd_abertos,
+        COUNT(CASE WHEN status = 'QUITADO' THEN 1 END) as qtd_quitados
       FROM fiados
+      WHERE id_dono = $1
     `
 
-    const rows = await query<ResumoRow[]>(sql)
+    const rows = await query<any[]>(sql, [idDono])
+    const result = rows[0] || {
+      total_aberto: 0,
+      total_recebido: 0,
+      qtd_abertos: 0,
+      qtd_quitados: 0
+    }
 
     return {
-      totalAberto: Number(rows[0]?.total_aberto || 0),
-      totalQuitado: Number(rows[0]?.total_quitado || 0),
-      quantidadeAbertos: Number(rows[0]?.quantidade_abertos || 0),
-      quantidadeQuitados: Number(rows[0]?.quantidade_quitados || 0)
+      totalAberto: Number(result.total_aberto),
+      totalQuitado: Number(result.total_recebido),
+      quantidadeAbertos: Number(result.qtd_abertos),
+      quantidadeQuitados: Number(result.qtd_quitados)
     }
   }
 }

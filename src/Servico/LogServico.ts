@@ -31,7 +31,8 @@ export class LogServico {
       dto.acao,
       dto.descricao,
       dto.entidade,
-      entidadeId
+      entidadeId,
+      dto.id_dono
     )
 
     // Persistir no banco
@@ -41,71 +42,89 @@ export class LogServico {
   }
 
   // Métodos auxiliares para registrar ações específicas
-  async registrarLogin(usuarioId: string): Promise<void> {
+  async registrarLogin(usuarioId: string, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.LOGIN,
-      descricao: 'Usuário realizou login no sistema'
+      descricao: 'Usuário realizou login no sistema',
+      id_dono
     })
   }
 
-  async registrarCadastroUsuario(usuarioId: string, novoUsuarioId: string): Promise<void> {
+  async registrarCadastroUsuario(usuarioId: string, novoUsuarioId: string, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.CADASTRO_USUARIO,
       descricao: 'Novo usuário cadastrado no sistema',
       entidade: 'usuario',
-      entidadeId: novoUsuarioId
+      entidadeId: novoUsuarioId,
+      id_dono
     })
   }
 
-  async registrarCadastroCliente(usuarioId: string, clienteId: string, nomeCliente: string): Promise<void> {
+  async registrarCadastroCliente(usuarioId: string, clienteId: string, nomeCliente: string, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.CADASTRO_CLIENTE,
       descricao: `Cliente "${nomeCliente}" cadastrado`,
       entidade: 'cliente',
-      entidadeId: clienteId
+      entidadeId: clienteId,
+      id_dono
     })
   }
 
-  async registrarRegistroFiado(usuarioId: string, fiadoId: string, valor: number): Promise<void> {
+  async registrarRegistroFiado(usuarioId: string, fiadoId: string, valor: number, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.REGISTRO_FIADO,
       descricao: `Fiado registrado no valor de R$ ${valor.toFixed(2)}`,
       entidade: 'fiado',
-      entidadeId: fiadoId
+      entidadeId: fiadoId,
+      id_dono
     })
   }
 
-  async registrarQuitacaoFiado(usuarioId: string, fiadoId: string, valor: number): Promise<void> {
+  async registrarQuitacaoFiado(usuarioId: string, fiadoId: string, valor: number, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.QUITACAO_FIADO,
       descricao: `Fiado quitado no valor de R$ ${valor.toFixed(2)}`,
       entidade: 'fiado',
-      entidadeId: fiadoId
+      entidadeId: fiadoId,
+      id_dono
     })
   }
 
-  async registrarAtualizacao(usuarioId: string, entidade: string, entidadeId: string, descricao: string): Promise<void> {
+  async registrarPagamentoCliente(usuarioId: string, clienteId: string, valor: number, id_dono: number): Promise<void> {
+    await this.registrar({
+      usuarioId,
+      acao: TipoAcao.QUITACAO_FIADO,
+      descricao: `Pagamento recebido no valor de R$ ${valor.toFixed(2)} (Amortização FIFO)`,
+      entidade: 'cliente',
+      entidadeId: clienteId,
+      id_dono
+    })
+  }
+
+  async registrarAtualizacao(usuarioId: string, entidade: string, entidadeId: string, descricao: string, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.ATUALIZACAO,
       descricao,
       entidade,
-      entidadeId
+      entidadeId,
+      id_dono
     })
   }
 
-  async registrarExclusao(usuarioId: string, entidade: string, entidadeId: string, descricao: string): Promise<void> {
+  async registrarExclusao(usuarioId: string, entidade: string, entidadeId: string, descricao: string, id_dono: number): Promise<void> {
     await this.registrar({
       usuarioId,
       acao: TipoAcao.EXCLUSAO,
       descricao,
       entidade,
-      entidadeId
+      entidadeId,
+      id_dono
     })
   }
 

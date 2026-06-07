@@ -6,6 +6,7 @@ export type CriarUsuarioDTO = {
   email: string
   senha: string
   tipo: TipoUsuario
+  id_dono?: number | undefined
 }
 
 // DTO para atualização de usuário (entrada)
@@ -22,6 +23,7 @@ export type UsuarioRespostaDTO = {
   email: string
   tipo: TipoUsuario
   dataCriacao: Date
+  id_dono?: number | undefined
 }
 
 // DTO para login (entrada)
@@ -37,6 +39,7 @@ export type LoginRespostaDTO = {
     id: number
     nome: string
     tipo: TipoUsuario
+    id_dono?: number | undefined
   }
 }
 
@@ -46,6 +49,7 @@ export type JwtPayloadDTO = {
   nome: string
   email: string
   tipo: TipoUsuario
+  id_dono: number
   iat?: number
   exp?: number
 }

@@ -20,13 +20,14 @@ export class UsuarioController {
   async listar(req: Request, res: Response): Promise<void> {
     try {
       const { tipo } = req.query;
+      const idDono = req.usuario?.id_dono;
 
       let usuarios: UsuarioPublico[];
 
       if (tipo && Object.values(TipoUsuario).includes(tipo as TipoUsuario)) {
-        usuarios = await usuarioDAO.listarPorTipo(tipo as TipoUsuario);
+        usuarios = await usuarioDAO.listarPorTipo(tipo as TipoUsuario, idDono);
       } else {
-        usuarios = await usuarioDAO.listarTodos();
+        usuarios = await usuarioDAO.listarTodos(idDono);
       }
 
       sucesso(res, usuarios, 'Usuários listados com sucesso');
@@ -43,6 +44,7 @@ export class UsuarioController {
   async buscarPorId(req: Request, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id as string);
+      const idDono = req.usuario?.id_dono;
 
       if (isNaN(id)) {
         erro(res, 'ID inválido');
@@ -53,6 +55,12 @@ export class UsuarioController {
 
       if (!usuario) {
         naoEncontrado(res, 'Usuário não encontrado');
+        return;
+      }
+
+      // Validação de Tenant
+      if (usuario.id_dono !== idDono && usuario.id !== idDono) {
+        erro(res, 'Acesso negado', 403);
         return;
       }
 
@@ -98,6 +106,13 @@ export class UsuarioController {
         return;
       }
 
+      // Validação de Tenant
+      const idDono = usuarioLogado?.id_dono;
+      if (usuario.id_dono !== idDono && usuario.id !== idDono) {
+        erro(res, 'Acesso negado', 403);
+        return;
+      }
+
       // Não permite deletar outro DONO
       if (usuario.tipo === TipoUsuario.DONO && usuarioLogado?.tipo === TipoUsuario.DONO) {
         erro(res, 'Não é permitido remover outro dono', 403);
@@ -111,7 +126,8 @@ export class UsuarioController {
           String(usuarioLogado?.id ?? '0'),
           'usuario',
           String(id),
-          `Usuário ${usuario.nome} removido`
+          `Usuário ${usuario.nome} removido`,
+          usuarioLogado?.id_dono ?? 0
         );
       } catch (logError) {
         console.error('Erro ao registrar log de remoção de usuário:', logError);
@@ -130,9 +146,10 @@ export class UsuarioController {
    */
   async estatisticas(req: Request, res: Response): Promise<void> {
     try {
-      const total = await usuarioDAO.contarTotal();
-      const donos = await usuarioDAO.listarPorTipo(TipoUsuario.DONO);
-      const funcionarios = await usuarioDAO.listarPorTipo(TipoUsuario.FUNCIONARIO);
+      const idDono = req.usuario?.id_dono;
+      const total = await usuarioDAO.contarTotal(idDono);
+      const donos = await usuarioDAO.listarPorTipo(TipoUsuario.DONO, idDono);
+      const funcionarios = await usuarioDAO.listarPorTipo(TipoUsuario.FUNCIONARIO, idDono);
 
       sucesso(res, {
         total,
